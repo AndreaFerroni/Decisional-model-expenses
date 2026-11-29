@@ -7,24 +7,43 @@
 
 > **[English (`README.md`)](README.md)** · **[Benchmarks (`BENCHMARKS.md`)](BENCHMARKS.md)** · **[Tassonomia (`TAXONOMY.md`)](TAXONOMY.md)** · **[Guida Illustrata (`docs/guida_studio/`)](docs/guida_studio/00_PANORAMICA_E_ARCHITETTURA.md)**
 
-Classificatore di transazioni bancarie **100% on-device e zero-cloud**, basato su un **Bi-Encoder ONNX INT8** (`intfloat/multilingual-e5-small` con vocabolario potato a 30k token, **32.10 MB** + **1.24 MB** tokenizer), **Motore Decisionale Dual-Scope** (`C_all` vs `C_user`), **Detector Zero-LLM di Categorie Mancanti** e **Continual Learning locale SQLite a 2 livelli** (Cache esatta + prototipi k-NN 384D).
+Gli estratti conto bancari reali (Revolut, bonifici SEPA, addebiti SDD, stringhe POS troncate, wrapper PayPal/Stripe) contengono descrizioni rumorose difficili da catalogare a mano — e troppo sensibili per essere inviate ad API cloud o LLM esterni.
+
+**Decisional Model Expenses** trasforma automaticamente i movimenti bancari in categorie di spesa strutturate su **15 Macro × 53 Micro-categorie** (es. *Supermercati*, *Luce & Gas*, *Farmacia*, *Carburante & EV*, *Stipendio & Rimborsi*) **100% offline su CPU** grazie a un modello **ONNX INT8 da 32.10 MB**. Filtra la liquidità interna (giroconti, top-up, salvadanai), si adatta alle categorie scelte dall'utente e impara dalle sue correzioni in un database SQLite locale.
+
+---
+
+## Cosa Fa (Esempi Reali)
+
+| Riga dell'Estratto Conto | Importo | Decisione & Categoria | Perché Funziona |
+| :--- | :---: | :--- | :--- |
+| `CONAD SUPERSTORE BOLOGNA` | `-41,20 €` | `AUTO_ASSIGN` → `food_groceries` (`0.352`) | Catena nota + fascia d'importo |
+| `PARAFARMACIA CONAD BOLOGNA` | `-14,50 €` | `AUTO_ASSIGN` → `health_pharmacy` (`0.463`) | Preserva il modificatore `PARAFARMACIA` |
+| `CONAD SELF 24H CARBURANTI` | `-55,00 €` | `AUTO_ASSIGN` → `transport_fuel_ev` (`0.587`) | Preserva il modificatore `CARBURANTI` |
+| `POS TABACCHERIA CENTRALE` | `-6,50 €` | `SUGGEST_MISSING` → `vices_tobacco` | Match certo fuori profilo utente: attivabile o fold-in |
+| `BONIFICO / Esercente Locale Ignoto` | `-32,15 €` | `ASK_USER_HITL` → Salvato in locale | Chiede conferma 1 volta; poi hit SQLite Livello 0 / k-NN |
+
+I tre pilastri architetturali:
+1. **Bi-Encoder INT8 Offline (`multilingual-e5-small`)**: codifica `[IN|OUT | BUCKET_IMPORTO] descrizione` in un vettore L2 a 384 dimensioni su CPU (`5.82 ms` medi) e calcola la similarità con i 53 prototipi (`6.34 µs`).
+2. **Motore Dual-Scope (`C_all` vs `C_user`)**: confronta tutte le 53 categorie globali separatamente dal profilo attivo dell'utente (`C_user`), abilitando il rollup *Minimalist* automatico e un **Detector Zero-LLM di Categorie Mancanti** (`100.0%` di alert precision, `0%` falsi allarmi).
+3. **Continual Learning SQLite a 2 Livelli**: ogni correzione manuale aggiorna **Livello 0** (`merchant_key` normalizzata esatta) e **Livello 1** (prototipi 384D k-NN utente e custom) senza alcun retraining.
 
 ![Architettura del Sistema](docs/guida_studio/assets/01_architettura_sistema.png)
 
 ---
 
-## Caratteristiche Principali (v1.0)
+## Come Siamo Arrivati alla v1.0 (Il Percorso Ingegneristico)
 
-- **Compatto e Veloce su CPU**: **32.10 MB** (`QUInt8_all`), latenza media singola transazione **5.82 ms** su CPU, throughput **226.3 tx/s** (batch 32) e proiezione Dual-Scope in **6.34 µs**.
-- **Generalizzazione Solida su Movimenti IT ed EU**:
-  - **89.39% Micro Top-1** / **91.18% Macro Top-1** / **89.43% Macro-F1** su **15 Macro × 53 Micro-categorie** (test set Dual-Regime da 10.000 righe).
-  - **98.82%** su *Seen Brands* (zero collisioni di testo) e **79.96%** su *Unseen Entities* (zero sovrapposizione di entità).
-  - **98.4% (60/61 Micro, 61/61 Macro)** su edge-case bancari IT/EU (POS troncati, SEPA/SDD, wrapper PayPal/Stripe/SumUp, hard negatives, entrate).
-- **Intelligenza Dual-Scope (`C_all` vs `C_user`)**:
-  - `AUTO_ASSIGN` (`auto_threshold=0.35`): **78.94%** di copertura con **99.01%** di precisione Micro, e rollup automatico in modalità `minimalist`.
-  - `SUGGEST_MISSING_CATEGORY` (`suggest_threshold=0.45`, `suggest_margin=0.05`): **100.0%** di alert precision (**0%** falsi allarmi) per proporre categorie disabilitate o applicare *Fold-in* permanente.
-  - `ASK_USER_HITL` e `CUSTOM_USER_CATEGORY`: le correzioni utente aggiornano subito SQLite Livello 0 (chiave esercente normalizzata) e Livello 1 (prototipi 384D k-NN).
-- **Pronto per WebAssembly / GitHub Pages (Fase 2)**: grafo ONNX standard (`input_ids`, `attention_mask`) compatibile con `onnxruntime-web`.
+Invece di fermarci a un prototipo grezzo, la `v1.0` è il risultato di quattro iterazioni misurate:
+
+1. **Fase 1 — Diagnosi della Beta & Dataset Open-Data a 3 Tier (`100k` righe)**  
+   L'audit su `v0_beta` (`75.01%` sul test v1.0) ha evidenziato tre limiti: diluizione uniforme dei grandi brand (`Lidl`, `Esselunga`), bias delle ragioni sociali MIMIT (`S.R.L.`/`S.P.A.`) verso i carburanti e assenza di template *bare fintech* (`PAYPAL *`, `STRIPE *`, `SATISPAY`, `SDD`). Abbiamo riscritto il generatore con **campionamento Zipfiano a 3 tier** (`65%` brand flagship IT/EU, `20%` catene OSM NSI, `15%` entità locali bilanciate) da Open Data pubblici (OSM NSI, ISTAT, MIMIT) e costruito un **Test Set Dual-Regime da 10.000 righe** (`4.999` Seen Brands senza collisioni di testo + `5.001` Unseen Entities senza sovrapposizione di entità, `80%` IT / `20%` EU).
+2. **Fase 2 — Pruning Preventivo (Prune-First) & Torneo su Colab T4**  
+   Anziché potare i token *dopo* il fine-tuning, abbiamo ridotto il vocabolario ai **30.000 token** bancari più utili (`1.24 MB`) **prima** del training FP16 su Google Colab Tesla T4 (5 epoche). Nel torneo controllato tra `MiniLM-L12 CE`, `MiniLM-L12 CosFace` e `multilingual-e5-small CE` sugli stessi 10k + 61 edge-case, **`intfloat/multilingual-e5-small` ha vinto**, portando gli *Unseen* a `79.96%`, l'EU a `77.10%` e gli edge-case da `47/61 (77.0%)` a **`60/61 (98.4%)` Micro (`61/61` Macro)**.
+3. **Fase 3 — Quantizzazione INT8 Guidata dalla Validation**  
+   Confrontati `QUInt8_all`, `QInt8_all` e `QInt8_matmul_gemm` in validazione, abbiamo scelto **`QUInt8_all`** (**32.10 MB**, `5.82 ms` / `226.3 tx/s` batch 32 su CPU) perdendo appena **`-0.42 pp`** rispetto a FP32 (`89.81%` → `89.39%`).
+4. **Fase 4 — Calibrazione Soglie, Pacchetto Python & CI**  
+   Calibrate le soglie sulla distribuzione reale del modello Champion (`auto_threshold=0.35` → `78.94%` copertura automatica con `99.01%` di precisione Micro; `suggest_threshold=0.45`, `suggest_margin=0.05` → `100.0%` alert precision, `0.0%` falsi allarmi), impacchettato il tutto con CLI, persistenza SQLite, test Zero-PII a regex, GitHub Actions CI (`Python 3.10` & `3.12`) e grafo pronto per la Fase 2 nel browser (`onnxruntime-web`).
 
 ---
 
