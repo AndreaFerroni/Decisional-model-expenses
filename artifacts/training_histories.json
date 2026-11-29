@@ -1,0 +1,317 @@
+{
+  "exp_a_minilm_ce": {
+    "exp_name": "exp_a_minilm_ce",
+    "model_name": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "loss_type": "ce",
+    "epochs": 5,
+    "batch_size": 256,
+    "grad_accum": 1,
+    "lr": 3e-05,
+    "prune_vocab": 30000,
+    "total_time_sec": 520.5,
+    "history": [
+      {
+        "epoch": 1,
+        "train_loss": 1.70907,
+        "val_micro_top1": 0.8373,
+        "val_micro_top3": 0.8938,
+        "val_macro_top1": 0.8577,
+        "val_seen_top1": 0.92358,
+        "val_unseen_top1": 0.75105,
+        "scale": 21.997,
+        "elapsed_sec": 76.1
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.62618,
+        "val_micro_top1": 0.8743,
+        "val_micro_top3": 0.9169,
+        "val_macro_top1": 0.8936,
+        "val_seen_top1": 0.9768,
+        "val_unseen_top1": 0.77185,
+        "scale": 21.99,
+        "elapsed_sec": 77.37
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.45812,
+        "val_micro_top1": 0.8849,
+        "val_micro_top3": 0.919,
+        "val_macro_top1": 0.9006,
+        "val_seen_top1": 0.9878,
+        "val_unseen_top1": 0.78204,
+        "scale": 21.985,
+        "elapsed_sec": 77.82
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.40055,
+        "val_micro_top1": 0.8877,
+        "val_micro_top3": 0.9206,
+        "val_macro_top1": 0.9027,
+        "val_seen_top1": 0.9908,
+        "val_unseen_top1": 0.78464,
+        "scale": 21.982,
+        "elapsed_sec": 77.78
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.37995,
+        "val_micro_top1": 0.8882,
+        "val_micro_top3": 0.9204,
+        "val_macro_top1": 0.9032,
+        "val_seen_top1": 0.9908,
+        "val_unseen_top1": 0.78564,
+        "scale": 21.982,
+        "elapsed_sec": 77.09
+      }
+    ],
+    "test_fp32": {
+      "micro_top1": 0.8854,
+      "micro_top3": 0.9151,
+      "macro_top1": 0.9005,
+      "seen_top1": 0.991998399679936,
+      "unseen_top1": 0.7788442311537692,
+      "elapsed_sec": 2.6490534239999306,
+      "tx_per_sec": 3774.933306139417
+    },
+    "export_summary": {
+      "fp32_val_acc": 0.884,
+      "selected_strategy": "QInt8_all",
+      "int8_size_mb": 32.101,
+      "quant_candidates": [
+        {
+          "strategy": "QUInt8_all",
+          "size_mb": 32.101,
+          "val_acc": 0.88,
+          "delta_vs_fp32": -0.004,
+          "mean_cos_vs_fp32": 0.97471
+        },
+        {
+          "strategy": "QInt8_all",
+          "size_mb": 32.101,
+          "val_acc": 0.881,
+          "delta_vs_fp32": -0.003,
+          "mean_cos_vs_fp32": 0.96459
+        },
+        {
+          "strategy": "QInt8_matmul_gemm",
+          "size_mb": 65.624,
+          "val_acc": 0.878,
+          "delta_vs_fp32": -0.006,
+          "mean_cos_vs_fp32": 0.9658
+        }
+      ]
+    }
+  },
+  "exp_b_minilm_cosface": {
+    "exp_name": "exp_b_minilm_cosface",
+    "model_name": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "loss_type": "cosface",
+    "epochs": 5,
+    "batch_size": 256,
+    "grad_accum": 1,
+    "lr": 3e-05,
+    "prune_vocab": 30000,
+    "total_time_sec": 502.73,
+    "history": [
+      {
+        "epoch": 1,
+        "train_loss": 3.19165,
+        "val_micro_top1": 0.832,
+        "val_micro_top3": 0.8873,
+        "val_macro_top1": 0.8536,
+        "val_seen_top1": 0.91358,
+        "val_unseen_top1": 0.75045,
+        "scale": 23.896,
+        "elapsed_sec": 78.31
+      },
+      {
+        "epoch": 2,
+        "train_loss": 1.04267,
+        "val_micro_top1": 0.8757,
+        "val_micro_top3": 0.913,
+        "val_macro_top1": 0.8938,
+        "val_seen_top1": 0.97499,
+        "val_unseen_top1": 0.77644,
+        "scale": 23.832,
+        "elapsed_sec": 77.6
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.64783,
+        "val_micro_top1": 0.8839,
+        "val_micro_top3": 0.9163,
+        "val_macro_top1": 0.8998,
+        "val_seen_top1": 0.9872,
+        "val_unseen_top1": 0.78064,
+        "scale": 23.798,
+        "elapsed_sec": 77.06
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.51365,
+        "val_micro_top1": 0.8867,
+        "val_micro_top3": 0.9178,
+        "val_macro_top1": 0.9026,
+        "val_seen_top1": 0.991,
+        "val_unseen_top1": 0.78244,
+        "scale": 23.784,
+        "elapsed_sec": 77.37
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.46703,
+        "val_micro_top1": 0.8872,
+        "val_micro_top3": 0.9179,
+        "val_macro_top1": 0.9031,
+        "val_seen_top1": 0.9912,
+        "val_unseen_top1": 0.78324,
+        "scale": 23.782,
+        "elapsed_sec": 77.2
+      }
+    ],
+    "test_fp32": {
+      "micro_top1": 0.8854,
+      "micro_top3": 0.9139,
+      "macro_top1": 0.9005,
+      "seen_top1": 0.9917983596719344,
+      "unseen_top1": 0.7790441911617676,
+      "elapsed_sec": 3.086041876000081,
+      "tx_per_sec": 3240.3967288225276
+    },
+    "export_summary": {
+      "fp32_val_acc": 0.885,
+      "selected_strategy": "QUInt8_all",
+      "int8_size_mb": 32.101,
+      "quant_candidates": [
+        {
+          "strategy": "QUInt8_all",
+          "size_mb": 32.101,
+          "val_acc": 0.884,
+          "delta_vs_fp32": -0.001,
+          "mean_cos_vs_fp32": 0.97398
+        },
+        {
+          "strategy": "QInt8_all",
+          "size_mb": 32.101,
+          "val_acc": 0.882,
+          "delta_vs_fp32": -0.003,
+          "mean_cos_vs_fp32": 0.96276
+        },
+        {
+          "strategy": "QInt8_matmul_gemm",
+          "size_mb": 65.624,
+          "val_acc": 0.883,
+          "delta_vs_fp32": -0.002,
+          "mean_cos_vs_fp32": 0.96327
+        }
+      ]
+    }
+  },
+  "exp_c_e5_small": {
+    "exp_name": "exp_c_e5_small",
+    "model_name": "intfloat/multilingual-e5-small",
+    "loss_type": "ce",
+    "epochs": 5,
+    "batch_size": 256,
+    "grad_accum": 1,
+    "lr": 3e-05,
+    "prune_vocab": 30000,
+    "total_time_sec": 516.44,
+    "history": [
+      {
+        "epoch": 1,
+        "train_loss": 1.44527,
+        "val_micro_top1": 0.8648,
+        "val_micro_top3": 0.9141,
+        "val_macro_top1": 0.8896,
+        "val_seen_top1": 0.95059,
+        "val_unseen_top1": 0.77904,
+        "scale": 22.053,
+        "elapsed_sec": 78.6
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.58191,
+        "val_micro_top1": 0.8888,
+        "val_micro_top3": 0.9284,
+        "val_macro_top1": 0.907,
+        "val_seen_top1": 0.9852,
+        "val_unseen_top1": 0.79244,
+        "scale": 22.103,
+        "elapsed_sec": 77.28
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.45214,
+        "val_micro_top1": 0.8947,
+        "val_micro_top3": 0.9312,
+        "val_macro_top1": 0.9126,
+        "val_seen_top1": 0.9914,
+        "val_unseen_top1": 0.79804,
+        "scale": 22.126,
+        "elapsed_sec": 77.25
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.40704,
+        "val_micro_top1": 0.8984,
+        "val_micro_top3": 0.931,
+        "val_macro_top1": 0.9157,
+        "val_seen_top1": 0.9944,
+        "val_unseen_top1": 0.80244,
+        "scale": 22.134,
+        "elapsed_sec": 77.37
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.38955,
+        "val_micro_top1": 0.8986,
+        "val_micro_top3": 0.9318,
+        "val_macro_top1": 0.9158,
+        "val_seen_top1": 0.9942,
+        "val_unseen_top1": 0.80304,
+        "scale": 22.135,
+        "elapsed_sec": 78.11
+      }
+    ],
+    "test_fp32": {
+      "micro_top1": 0.8981,
+      "micro_top3": 0.9299,
+      "macro_top1": 0.9165,
+      "seen_top1": 0.9921984396879376,
+      "unseen_top1": 0.8040391921615677,
+      "elapsed_sec": 2.6806392109999706,
+      "tx_per_sec": 3730.453527265109
+    },
+    "export_summary": {
+      "fp32_val_acc": 0.895,
+      "selected_strategy": "QUInt8_all",
+      "int8_size_mb": 32.101,
+      "quant_candidates": [
+        {
+          "strategy": "QUInt8_all",
+          "size_mb": 32.101,
+          "val_acc": 0.891,
+          "delta_vs_fp32": -0.004,
+          "mean_cos_vs_fp32": 0.95039
+        },
+        {
+          "strategy": "QInt8_all",
+          "size_mb": 32.101,
+          "val_acc": 0.884,
+          "delta_vs_fp32": -0.011,
+          "mean_cos_vs_fp32": 0.92356
+        },
+        {
+          "strategy": "QInt8_matmul_gemm",
+          "size_mb": 65.624,
+          "val_acc": 0.887,
+          "delta_vs_fp32": -0.008,
+          "mean_cos_vs_fp32": 0.92301
+        }
+      ]
+    }
+  }
+}
