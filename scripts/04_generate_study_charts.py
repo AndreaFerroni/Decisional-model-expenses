@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ARTIFACTS = ROOT / "artifacts"
 DATA_DIR = ROOT / "data"
 ASSETS_DIR = ROOT / "docs" / "guida_studio" / "assets"
+EN_ASSETS_DIR = ROOT / "docs" / "assets"
 
 
 def _setup_style() -> None:
@@ -36,61 +37,94 @@ def _setup_style() -> None:
     )
 
 
-def chart_01_architecture() -> None:
-    fig, ax = plt.subplots(figsize=(13, 6.8))
+def chart_01_architecture(lang: str = "it", out_path: Path | None = None) -> None:
+    is_en = lang == "en"
+    fig, ax = plt.subplots(figsize=(13.6, 7.2))
     ax.set_xlim(0, 100)
     ax.set_ylim(0, 100)
     ax.axis("off")
 
     def box(x: float, y: float, w: float, h: float, title: str, body: str, fc: str, ec: str) -> None:
         rect = mpatches.FancyBboxPatch(
-            (x, y), w, h, boxstyle="round,pad=1.0,rounding_size=2.0",
+            (x, y), w, h, boxstyle="round,pad=0.6,rounding_size=1.8",
             facecolor=fc, edgecolor=ec, linewidth=1.6
         )
         ax.add_patch(rect)
-        ax.text(x + w / 2, y + h * 0.66, title, ha="center", va="center", fontsize=10, fontweight="bold", color="#0f172a")
-        ax.text(x + w / 2, y + h * 0.30, body, ha="center", va="center", fontsize=8.3, color="#334155")
+        ax.text(x + w / 2, y + h * 0.67, title, ha="center", va="center", fontsize=10.5, fontweight="bold", color="#0f172a")
+        ax.text(x + w / 2, y + h * 0.30, body, ha="center", va="center", fontsize=8.6, color="#334155")
 
-    def arrow(x1: float, y1: float, x2: float, y2: float, label: str = "", color: str = "#475569") -> None:
+    def arrow(x1: float, y1: float, x2: float, y2: float, label: str = "", lx: float = 0.0, ly: float = 0.0, color: str = "#475569") -> None:
         ax.annotate(
             "", xy=(x2, y2), xytext=(x1, y1),
-            arrowprops=dict(arrowstyle="-|>", lw=1.6, color=color, shrinkA=2, shrinkB=2)
+            arrowprops=dict(arrowstyle="-|>", lw=1.7, color=color, shrinkA=1, shrinkB=1)
         )
         if label:
-            mx, my = (x1 + x2) / 2, (y1 + y2) / 2
-            ax.text(mx, my + 2.2, label, ha="center", va="center", fontsize=7.8, fontweight="bold", color=color)
+            tx = lx if lx else (x1 + x2) / 2
+            ty = ly if ly else (y1 + y2) / 2 + 2.5
+            ax.text(tx, ty, label, ha="center", va="center", fontsize=8.3, fontweight="bold", color=color)
 
-    ax.text(50, 95, "Architettura On-Device Expense Categorizer v1.0 (Zero Cloud / Zero PII)",
-            ha="center", va="center", fontsize=13.5, fontweight="bold", color="#0f172a")
+    header = (
+        "On-Device Expense Categorizer v1.0 Architecture (Zero Cloud / Zero PII)"
+        if is_en
+        else "Architettura On-Device Expense Categorizer v1.0 (Zero Cloud / Zero PII)"
+    )
+    ax.text(50, 95, header, ha="center", va="center", fontsize=13.5, fontweight="bold", color="#0f172a")
 
-    box(3, 68, 21, 16, "1. Input & Parsing", "Revolut / Bank TSV-CSV\n[DIR | BUCKET] + Key Norm", "#eff6ff", "#3b82f6")
-    box(29, 68, 21, 16, "2. Filtro Liquidità", "Giroconti / Vault / Top-up\nEsclusi da Spese & Entrate", "#fef3c7", "#d97706")
-    box(55, 68, 20, 16, "3. Livello 0 (SQLite)", "Exact Merchant Cache\n(0.01 ms, override immediato)", "#ecfdf5", "#10b981")
-    box(79, 68, 18, 16, "4. ONNX INT8", "e5-small Pruned 30k\n32.1 MB | 5.82 ms CPU", "#eef2ff", "#4f46e5")
+    # Top row (y=72..87 -> visual 71.4..87.6)
+    box(2.5, 72, 18.5, 15, "1. Input & Parsing",
+        "Revolut / Bank TSV-CSV\n[DIR | BUCKET] + Key Norm" if is_en else "Revolut / Bank TSV-CSV\n[DIR | BUCKET] + Key Norm",
+        "#eff6ff", "#3b82f6")
+    box(27.5, 72, 18.5, 15, "2. Liquidity Filter" if is_en else "2. Filtro Liquidità",
+        "Internal Transfers / Vaults\nExcluded from Spend" if is_en else "Giroconti / Vault / Top-up\nEsclusi da Spese & Entrate",
+        "#fef3c7", "#d97706")
+    box(52.5, 72, 19.0, 15, "3. Level 0 (SQLite)" if is_en else "3. Livello 0 (SQLite)",
+        "Exact Merchant Cache\n(0.01 ms instant hit)" if is_en else "Exact Merchant Cache\n(0.01 ms, hit immediato)",
+        "#ecfdf5", "#10b981")
+    box(78.0, 72, 19.5, 15, "4. ONNX INT8 Encoder" if is_en else "4. ONNX INT8",
+        "e5-small Pruned 30k\n32.1 MB | 5.82 ms CPU",
+        "#eef2ff", "#4f46e5")
 
-    arrow(24.5, 76, 28.5, 76)
-    arrow(50.5, 76, 54.5, 76, "Attivo")
-    arrow(75.5, 76, 78.5, 76, "Miss")
+    arrow(21.6, 79.5, 26.9, 79.5)
+    arrow(46.6, 79.5, 51.9, 79.5, "Active" if is_en else "Attivo", ly=82.8)
+    arrow(72.1, 79.5, 77.4, 79.5, "Miss", ly=82.8)
 
-    box(55, 41, 20, 16, "5. Livello 1 (k-NN)", "384D User & Custom\nPrototipi SQLite", "#ecfdf5", "#059669")
-    box(79, 41, 18, 16, "6. Dual-Scope", "Cosine 53x384D (6.34 us)\nC_all vs C_user", "#f3e8ff", "#7c3aed")
+    # Middle row (y=46..60 -> visual 45.4..60.6): k-NN under ONNX, Dual-Scope to its left
+    box(46.0, 46, 22.0, 14, "6. Dual-Scope Engine" if is_en else "6. Dual-Scope",
+        "Cosine 53x384D (6.34 us)\nC_all vs C_user",
+        "#f3e8ff", "#7c3aed")
+    box(78.0, 46, 19.5, 14, "5. Level 1 (k-NN)" if is_en else "5. Livello 1 (k-NN)",
+        "384D User & Custom\nSQLite Prototypes" if is_en else "384D User & Custom\nPrototipi SQLite",
+        "#ecfdf5", "#059669")
 
-    arrow(88, 67.5, 88, 57.5, "384D vec")
-    arrow(78.5, 49, 75.5, 49, "Check k-NN")
+    arrow(87.75, 71.4, 87.75, 60.6, "384D vec", lx=92.5, ly=66.0)
+    arrow(77.4, 53.0, 68.6, 53.0, "No k-NN" if is_en else "Miss k-NN", ly=56.2)
 
-    # 4 Decision states
-    box(3, 10, 21, 18, "AUTO_ASSIGN", "score >= 0.35 in C_user\n(o Rollup Minimalist)", "#dcfce7", "#16a34a")
-    box(27, 10, 22, 18, "SUGGEST_MISSING", "c*_global not in C_user\n>= 0.45 & margin >= 0.05", "#fef9c3", "#ca8a04")
-    box(52, 10, 21, 18, "ASK_USER_HITL", "Incerto / Ambiguo\nTop-k -> Feedback SQLite", "#fee2e2", "#dc2626")
-    box(76, 10, 21, 18, "CUSTOM_CATEGORY", "Match Prototipo Custom\n(es. Fotografia Analogica)", "#e0e7ff", "#4338ca")
+    # Bottom row (y=8..24 -> visual 7.4..24.6): zero crossing bus!
+    box(2.5, 8, 20.0, 16, "AUTO_ASSIGN",
+        "score >= 0.35 in C_user\n(or Minimalist Rollup)" if is_en else "score >= 0.35 in C_user\n(o Rollup Minimalist)",
+        "#dcfce7", "#16a34a")
+    box(27.0, 8, 20.5, 16, "SUGGEST_MISSING",
+        "c*_global not in C_user\n>= 0.45 & margin >= 0.05",
+        "#fef9c3", "#ca8a04")
+    box(52.0, 8, 20.5, 16, "ASK_USER_HITL",
+        "Low Confidence / Ambiguous\nTop-k -> SQLite Feedback" if is_en else "Incerto / Ambiguo\nTop-k -> Feedback SQLite",
+        "#fee2e2", "#dc2626")
+    box(77.0, 8, 20.5, 16, "CUSTOM_CATEGORY",
+        "Custom Prototype Match\n(e.g. Analog Photography)" if is_en else "Match Prototipo Custom\n(es. Fotografia Analogica)",
+        "#e0e7ff", "#4338ca")
 
-    arrow(84, 40.5, 13.5, 28.8)
-    arrow(86, 40.5, 38.0, 28.8)
-    arrow(88, 40.5, 62.5, 28.8)
-    arrow(65, 40.5, 86.5, 28.8)
+    # Orthogonal bus at y=34 from Dual-Scope (center x=57.0)
+    ax.plot([57.0, 57.0], [45.4, 34.0], color="#475569", lw=1.7)
+    ax.plot([12.5, 62.25], [34.0, 34.0], color="#475569", lw=1.7)
+    arrow(12.5, 34.0, 12.5, 24.6)
+    arrow(37.25, 34.0, 37.25, 24.6)
+    arrow(62.25, 34.0, 62.25, 24.6)
+    # Direct vertical drop from Level 1 k-NN -> CUSTOM_CATEGORY
+    arrow(87.25, 45.4, 87.25, 24.6, "Custom hit" if is_en else "Hit Custom", lx=92.8, ly=35.0)
 
     fig.tight_layout()
-    fig.savefig(ASSETS_DIR / "01_architettura_sistema.png", bbox_inches="tight")
+    target = out_path or (ASSETS_DIR / "01_architettura_sistema.png")
+    fig.savefig(target, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -190,12 +224,13 @@ def chart_03_training_curves(histories: dict) -> None:
     plt.close(fig)
 
 
-def chart_04_model_comparison(bench: dict) -> None:
+def chart_04_model_comparison(bench: dict, lang: str = "it", out_path: Path | None = None) -> None:
+    is_en = lang == "en"
     models = [
-        ("v0_beta", "v0 Beta\n(Old MiniLM)", "#94a3b8"),
-        ("exp_a_minilm_ce", "Exp A\nMiniLM CE", "#3b82f6"),
-        ("exp_b_minilm_cosface", "Exp B\nMiniLM CosFace", "#f59e0b"),
-        ("exp_c_e5_small", "Exp C (Winner)\ne5-small CE", "#16a34a"),
+        ("v0_beta", "v0 Beta (Old MiniLM)", "#94a3b8"),
+        ("exp_a_minilm_ce", "Exp A: MiniLM CE", "#3b82f6"),
+        ("exp_b_minilm_cosface", "Exp B: MiniLM CosFace", "#f59e0b"),
+        ("exp_c_e5_small", "Exp C: e5-small CE (Champion)", "#16a34a"),
     ]
     metrics = [
         ("micro_top1", "10k Micro Top-1"),
@@ -209,7 +244,7 @@ def chart_04_model_comparison(bench: dict) -> None:
     x = np.arange(len(metrics))
     width = 0.20
 
-    fig, ax = plt.subplots(figsize=(13.5, 5.8))
+    fig, ax = plt.subplots(figsize=(13.5, 6.2))
     for i, (mkey, mlabel, color) in enumerate(models):
         vals = []
         for metric_key, _ in metrics:
@@ -218,20 +253,26 @@ def chart_04_model_comparison(bench: dict) -> None:
             else:
                 vals.append(bench[mkey]["metrics_10k"][metric_key] * 100)
         offset = (i - 1.5) * width
-        bars = ax.bar(x + offset, vals, width, label=mlabel.replace("\n", " "), color=color, edgecolor="#1e293b", linewidth=0.6)
+        bars = ax.bar(x + offset, vals, width, label=mlabel, color=color, edgecolor="#1e293b", linewidth=0.6)
         if mkey == "exp_c_e5_small":
             for b, v in zip(bars, vals):
-                ax.text(b.get_x() + b.get_width() / 2, v + 0.9, f"{v:.1f}%", ha="center", va="bottom", fontsize=8, fontweight="bold", color="#15803d")
+                ax.text(b.get_x() + b.get_width() / 2, v + 0.9, f"{v:.1f}%", ha="center", va="bottom", fontsize=8.5, fontweight="bold", color="#15803d")
 
-    ax.set_title("Confronto Ablation: v0 Beta vs Torneo Colab (ONNX INT8 su Test Set 10k + Edge-Cases)", fontsize=12.5, fontweight="bold")
+    title = (
+        "Ablation Benchmark: v0 Beta vs Colab T4 Tournament (10k Test + 61 Edge-Cases)"
+        if is_en
+        else "Confronto Ablation: v0 Beta vs Torneo Colab (ONNX INT8 su Test Set 10k + Edge-Cases)"
+    )
+    ax.set_title(title, fontsize=13, fontweight="bold", pad=34)
     ax.set_xticks(x)
-    ax.set_xticklabels([m[1] for m in metrics], fontsize=9.5)
+    ax.set_xticklabels([m[1] for m in metrics], fontsize=9.8)
     ax.set_ylabel("Score (%)")
-    ax.set_ylim(50, 106)
-    ax.legend(loc="lower right", ncol=2, fontsize=9)
+    ax.set_ylim(50, 108)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, 1.075), ncol=4, frameon=False, fontsize=9.2)
 
     fig.tight_layout()
-    fig.savefig(ASSETS_DIR / "04_confronto_modelli_ablation.png", bbox_inches="tight")
+    target = out_path or (ASSETS_DIR / "04_confronto_modelli_ablation.png")
+    fig.savefig(target, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -303,19 +344,23 @@ def chart_06_per_class_f1(bench: dict) -> None:
 
 def main() -> None:
     ASSETS_DIR.mkdir(parents=True, exist_ok=True)
+    EN_ASSETS_DIR.mkdir(parents=True, exist_ok=True)
     _setup_style()
     bench = json.loads((ARTIFACTS / "benchmark_results.json").read_text(encoding="utf-8"))
     histories = json.loads((ARTIFACTS / "training_histories.json").read_text(encoding="utf-8"))
 
-    chart_01_architecture()
+    chart_01_architecture(lang="it", out_path=ASSETS_DIR / "01_architettura_sistema.png")
+    chart_01_architecture(lang="en", out_path=EN_ASSETS_DIR / "architecture_en.png")
     chart_02_dataset_tiers()
     chart_03_training_curves(histories)
-    chart_04_model_comparison(bench)
+    chart_04_model_comparison(bench, lang="it", out_path=ASSETS_DIR / "04_confronto_modelli_ablation.png")
+    chart_04_model_comparison(bench, lang="en", out_path=EN_ASSETS_DIR / "ablation_en.png")
     chart_05_dual_scope_calibration(bench)
     chart_06_per_class_f1(bench)
 
-    for p in sorted(ASSETS_DIR.glob("*.png")):
-        print(f"Generated {p.name}: {p.stat().st_size / 1024:.1f} KB")
+    for folder in (ASSETS_DIR, EN_ASSETS_DIR):
+        for p in sorted(folder.glob("*.png")):
+            print(f"Generated {p.relative_to(ROOT)}: {p.stat().st_size / 1024:.1f} KB")
 
 
 if __name__ == "__main__":

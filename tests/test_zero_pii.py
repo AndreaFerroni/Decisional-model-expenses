@@ -43,7 +43,10 @@ def test_repository_contains_no_pii() -> None:
     for path in root.rglob("*"):
         if not path.is_file() or path.resolve() == self_path:
             continue
-        if any(part in {".venv", ".git", "__pycache__", ".pytest_cache"} for part in path.parts):
+        if any(
+            part in {".venv", ".git", "__pycache__", ".pytest_cache"} or part.endswith(".egg-info")
+            for part in path.parts
+        ):
             continue
         if path.name == "LICENSE" or path.suffix.lower() not in SCAN_EXTENSIONS:
             continue
