@@ -7,24 +7,43 @@
 
 > **[Italiano (`README.it.md`)](README.it.md)** · **[Benchmarks (`BENCHMARKS.md`)](BENCHMARKS.md)** · **[Taxonomy (`TAXONOMY.md`)](TAXONOMY.md)** · **[Visual Study Guide (`docs/guida_studio/`)](docs/guida_studio/00_PANORAMICA_E_ARCHITETTURA.md)**
 
-A **100% on-device, zero-cloud** personal finance transaction categorizer built around a Prune-First **INT8 ONNX Bi-Encoder** (`intfloat/multilingual-e5-small`, **32.10 MB** + **1.24 MB** 30k tokenizer), **Dual-Scope Decision Engine** (`C_all` vs `C_user`), **Zero-LLM Missing Category Detector**, and **2-Level SQLite Continual Learning** (Exact Rule Cache + 384D k-NN Prototypes).
+Raw bank statement exports (Revolut, SEPA transfers, direct debits, truncated POS receipts, PayPal/Stripe wrappers) are noisy uppercase strings that are tedious to sort manually—and too sensitive to send to third-party cloud APIs or external LLMs.
+
+**Decisional Model Expenses** automatically turns raw bank transactions into structured personal finance categories across **15 Macro × 53 Micro categories** (such as *Groceries*, *Energy & Gas*, *Pharmacy*, *Fuel & EV*, *Salary & Refunds*) **100% offline on CPU** in a **32.10 MB INT8 ONNX model**. It filters out internal transfers (self-transfers, card top-ups, vaults), adapts to the subset of categories each user actually enables, and learns immediately from user corrections in a local SQLite database.
+
+---
+
+## What It Does (Real Examples)
+
+| Raw Bank Statement Line | Amount | Decision & Category | Why It Works |
+| :--- | :---: | :--- | :--- |
+| `CONAD SUPERSTORE BOLOGNA` | `-41.20 €` | `AUTO_ASSIGN` → `food_groceries` (`0.352`) | Known retail brand + amount bucket |
+| `PARAFARMACIA CONAD BOLOGNA` | `-14.50 €` | `AUTO_ASSIGN` → `health_pharmacy` (`0.463`) | Semantic modifier `PARAFARMACIA` preserved |
+| `CONAD SELF 24H CARBURANTI` | `-55.00 €` | `AUTO_ASSIGN` → `transport_fuel_ev` (`0.587`) | Semantic modifier `CARBURANTI` preserved |
+| `POS TABACCHERIA CENTRALE` | `-6.50 €` | `SUGGEST_MISSING` → `vices_tobacco` | Strong match outside active user profile; user can enable or fold-in |
+| `BONIFICO / Unknown Local Merchant` | `-32.15 €` | `ASK_USER_HITL` → Saved locally | Asks user once; future runs hit SQLite Level 0 / Level 1 k-NN |
+
+How the three pieces fit together:
+1. **Offline INT8 Bi-Encoder (`multilingual-e5-small`)**: Encodes `[IN|OUT | AMOUNT_BUCKET] description` into a 384D unit vector on CPU (`5.82 ms` mean) and scores it against the 53 category prototypes (`6.34 µs`).
+2. **Dual-Scope Decision Engine (`C_all` vs `C_user`)**: Scores all 53 global categories separately from the user's active profile (`C_user`), enabling automatic *Minimalist* macro rollups and a zero-LLM **Missing Category Detector** (`100.0%` alert precision, `0%` false alerts).
+3. **2-Level Local Continual Learning (SQLite)**: Every manual confirmation updates both **Level 0** (exact normalized `merchant_key` lookup) and **Level 1** (384D user & custom k-NN prototypes) with zero retraining.
 
 ![System Architecture](docs/assets/architecture_en.png)
 
 ---
 
-## Key Highlights (v1.0)
+## The Road to v1.0 (Engineering Journey)
 
-- **Compact & Fast on CPU**: **32.10 MB** `QUInt8_all` ONNX model (`5.82 ms` mean single-transaction latency on CPU, `226.3 tx/s` at batch size 32, `6.34 µs` Dual-Scope cosine projection).
-- **Strong Generalization Across IT & EU Banking**:
-  - **89.39% Micro Top-1** / **91.18% Macro Top-1** / **89.43% Macro-F1** across **15 Macro × 53 Micro** categories on a 10,000-row Dual-Regime test set.
-  - **98.82%** on Seen Brands (zero raw-text leakage) and **79.96%** on Unseen Entities (zero entity overlap).
-  - **98.4% (60/61 Micro, 61/61 Macro)** on curated IT/EU banking edge cases (truncated POS, SEPA/SDD, PayPal/Stripe/SumUp wrappers, hard negatives, inflows).
-- **Dual-Scope Intelligence (`C_all` vs `C_user`)**:
-  - `AUTO_ASSIGN` (`auto_threshold=0.35`): **78.94%** coverage at **99.01%** Micro precision, with automatic Macro rollup in `minimalist` mode.
-  - `SUGGEST_MISSING_CATEGORY` (`suggest_threshold=0.45`, `suggest_margin=0.05`): **100.0%** alert precision (**0%** false-alert rate) detecting disabled categories, with permanent Fold-in support.
-  - `ASK_USER_HITL` & `CUSTOM_USER_CATEGORY`: human-in-the-loop corrections immediately persist to SQLite Level 0 (exact normalized `merchant_key`) and Level 1 (384D k-NN prototypes).
-- **Web/Browser Ready (Phase 2)**: Standard `input_ids` / `attention_mask` ONNX graph + self-contained `tokenizer.json` and `taxonomy_embeddings.json` ready for `onnxruntime-web` (WASM/WebGPU) in GitHub Pages.
+Instead of shipping a raw prototype, `v1.0` was built through four iterative audit, dataset-engineering, and tournament stages:
+
+1. **Stage 1 — Diagnosing Beta Failures & 3-Tier Open-Data Dataset (`100k` rows)**  
+   Auditing `v0_beta` (`75.01%` on the v1.0 test suite) revealed three root causes: uniform dilution of high-frequency chains (like `Lidl` or `Esselunga`), `MIMIT` fuel-station corporate suffixes (`S.R.L.` / `S.P.A.`) biasing generic companies toward fuel, and missing bare fintech templates (`PAYPAL *`, `STRIPE *`, `SATISPAY`, `SDD`). We rebuilt the synthetic generator with **3-tier Zipfian sampling** (`65%` flagship IT/EU brands, `20%` OSM NSI chains, `15%` balanced local entities) from public open data (OSM NSI, ISTAT, MIMIT) and introduced a strict **Dual-Regime 10k test set** (`4,999` Seen Brands with zero raw-text collisions + `5,001` Unseen Entities with zero entity overlap, `80%` IT / `20%` EU).
+2. **Stage 2 — Prune-First Vocabulary Compression & Colab T4 Tournament**  
+   Rather than pruning tokens *after* fine-tuning, we pruned the multilingual vocabulary to the top **30,000 banking tokens** (`1.24 MB`) **before** 5-epoch FP16 training on Google Colab Tesla T4, letting Transformer weights adapt directly to the runtime tokenization. We benchmarked three candidates (`MiniLM-L12 CE`, `MiniLM-L12 CosFace`, `multilingual-e5-small CE`) on the identical 10k + 61 edge-case suite: **`intfloat/multilingual-e5-small` won**, boosting Unseen-Entity accuracy to `79.96%`, EU accuracy to `77.10%`, and banking edge cases from `47/61 (77.0%)` to **`60/61 (98.4%)` Micro (`61/61` Macro)**.
+3. **Stage 3 — Validation-Driven INT8 Quantization**  
+   Evaluated `QUInt8_all`, `QInt8_all`, and `QInt8_matmul_gemm` on the validation set and promoted **`QUInt8_all`** (**32.10 MB**, `5.82 ms` single tx / `226.3 tx/s` batch 32 on CPU), losing only **`-0.42 pp`** vs FP32 (`89.81%` → `89.39%`).
+4. **Stage 4 — Threshold Calibration, Packaging & CI**  
+   Swept cosine distributions on the champion model to set calibrated Dual-Scope defaults (`auto_threshold=0.35` → `78.94%` auto coverage at `99.01%` Micro precision; `suggest_threshold=0.45`, `suggest_margin=0.05` → `100.0%` alert precision, `0.0%` false-alert rate), packaged the engine with a clean CLI, SQLite persistence, regex Zero-PII tests, GitHub Actions CI (`Python 3.10` & `3.12`), and a graph ready for Phase 2 browser execution (`onnxruntime-web`).
 
 ---
 
