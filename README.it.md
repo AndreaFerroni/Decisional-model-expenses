@@ -15,7 +15,7 @@ Classificatore di transazioni bancarie **100% on-device e zero-cloud**, basato s
 
 ## Caratteristiche Principali (v1.0)
 
-- **Compatto e Veloce su CPU**: **32.10 MB** (`QUInt8_all`), latenza media singola transazione **5.82 ms** su CPU, throughput **~226 tx/s** (batch 32) e proiezione Dual-Scope in **6.34 µs**.
+- **Compatto e Veloce su CPU**: **32.10 MB** (`QUInt8_all`), latenza media singola transazione **5.82 ms** su CPU, throughput **226.3 tx/s** (batch 32) e proiezione Dual-Scope in **6.34 µs**.
 - **Generalizzazione Solida su Movimenti IT ed EU**:
   - **89.39% Micro Top-1** / **91.18% Macro Top-1** / **89.43% Macro-F1** su **15 Macro × 53 Micro-categorie** (test set Dual-Regime da 10.000 righe).
   - **98.82%** su *Seen Brands* (zero collisioni di testo) e **79.96%** su *Unseen Entities* (zero sovrapposizione di entità).
@@ -25,6 +25,17 @@ Classificatore di transazioni bancarie **100% on-device e zero-cloud**, basato s
   - `SUGGEST_MISSING_CATEGORY` (`suggest_threshold=0.45`, `suggest_margin=0.05`): **100.0%** di alert precision (**0%** falsi allarmi) per proporre categorie disabilitate o applicare *Fold-in* permanente.
   - `ASK_USER_HITL` e `CUSTOM_USER_CATEGORY`: le correzioni utente aggiornano subito SQLite Livello 0 (chiave esercente normalizzata) e Livello 1 (prototipi 384D k-NN).
 - **Pronto per WebAssembly / GitHub Pages (Fase 2)**: grafo ONNX standard (`input_ids`, `attention_mask`) compatibile con `onnxruntime-web`.
+
+---
+
+## Riepilogo Benchmark (Test Set 10k Dual-Regime + 61 Edge-Case)
+
+| Modello | Micro Top-1 | Seen | Unseen | EU | Macro-F1 | Edge (61) | Dimensione | Latenza CPU (1 tx) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`v0_beta`** *(vecchio MiniLM-L12)* | 75.01% | 74.37% | 75.64% | 58.45% | 75.26% | 47/61 (77.0%) | 32.09 MB | 5.54 ms |
+| **`exp_a_minilm_ce`** *(MiniLM + CE)* | 88.27% | 99.02% | 77.52% | 75.05% | 88.34% | 59/61 (96.7%) | 32.10 MB | **5.36 ms** |
+| **`exp_b_minilm_cosface`** | 88.22% | **99.08%** | 77.36% | 74.50% | 88.25% | 59/61 (96.7%) | 32.10 MB | 5.96 ms |
+| **`exp_c_e5_small` (Champion)** | **89.39%** | 98.82% | **79.96%** | **77.10%** | **89.43%** | **60/61 (98.4%)** | **32.10 MB** | 5.82 ms |
 
 ![Confronto Ablation Modelli](docs/guida_studio/assets/04_confronto_modelli_ablation.png)
 
@@ -44,7 +55,20 @@ pip install -e ".[dev]"
 
 Predizione singola:
 ```bash
-expense-categorizer predict "PAGAMENTO POS ESSELUNGA MILANO" --amount 42.50 --direction OUT
+expense-categorizer predict "ESSELUNGA MILANO" --amount 42.50 --direction OUT
+```
+
+Esempio output JSON:
+```json
+{
+  "input": "[OUT | MED] ESSELUNGA MILANO",
+  "status": "AUTO_ASSIGN",
+  "assigned_category": "food_groceries",
+  "macro_category": "food_dining",
+  "confidence": 0.3575,
+  "margin": 0.127,
+  "source": "BIENCODER_DUAL_SCOPE"
+}
 ```
 
 Classificazione di un estratto conto sintetico (Zero-PII):
