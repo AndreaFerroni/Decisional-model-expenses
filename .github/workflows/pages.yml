@@ -1,0 +1,47 @@
+name: Deploy GitHub Pages Demo
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Assemble static site with ONNX INT8 model bundle
+        run: |
+          mkdir -p _site/model
+          cp -r docs/* _site/
+          cp artifacts/onnx_int8/model_quantized_int8.onnx _site/model/
+          cp artifacts/onnx_int8/tokenizer.json _site/model/
+          cp artifacts/onnx_int8/tokenizer_config.json _site/model/
+          cp artifacts/onnx_int8/taxonomy_embeddings.json _site/model/
+          cp data/sample_statement.tsv _site/sample_statement.tsv
+          touch _site/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
