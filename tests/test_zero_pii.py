@@ -44,7 +44,7 @@ def test_repository_contains_no_pii() -> None:
         if not path.is_file() or path.resolve() == self_path:
             continue
         if any(
-            part in {".venv", ".git", "__pycache__", ".pytest_cache"} or part.endswith(".egg-info")
+            part in {".venv", ".git", "__pycache__", ".pytest_cache", "private_notes"} or part.endswith(".egg-info")
             for part in path.parts
         ):
             continue

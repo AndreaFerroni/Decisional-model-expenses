@@ -5,7 +5,7 @@
 [![ONNX Runtime INT8](https://img.shields.io/badge/ONNX%20Runtime-INT8%20(32.1%20MB)-brightgreen.svg)](https://onnxruntime.ai/)
 [![Zero PII](https://img.shields.io/badge/privacy-100%25%20on--device%20%7C%20zero%20PII-informational.svg)](tests/test_zero_pii.py)
 
-> **[Italiano (`README.it.md`)](README.it.md)** · **[Benchmarks (`BENCHMARKS.md`)](BENCHMARKS.md)** · **[Taxonomy (`TAXONOMY.md`)](TAXONOMY.md)** · **[Visual Study Guide (`docs/guida_studio/`)](docs/guida_studio/00_PANORAMICA_E_ARCHITETTURA.md)**
+> **[Live Browser Demo (WASM)](https://andreaferroni.github.io/Decisional-model-expenses/)** · **[Italiano (`README.it.md`)](README.it.md)** · **[Benchmarks (`BENCHMARKS.md`)](BENCHMARKS.md)** · **[Taxonomy (`TAXONOMY.md`)](TAXONOMY.md)** · **[Visual Study Guide (`docs/guida_studio/`)](docs/guida_studio/00_PANORAMICA_E_ARCHITETTURA.md)**
 
 Raw bank statement exports (Revolut, SEPA transfers, direct debits, truncated POS receipts, PayPal/Stripe wrappers) are noisy uppercase strings that are tedious to sort manually—and too sensitive to send to third-party cloud APIs or external LLMs.
 
@@ -17,11 +17,11 @@ Raw bank statement exports (Revolut, SEPA transfers, direct debits, truncated PO
 
 | Raw Bank Statement Line | Amount | Decision & Category | Why It Works |
 | :--- | :---: | :--- | :--- |
-| `CONAD SUPERSTORE BOLOGNA` | `-41.20 €` | `AUTO_ASSIGN` → `food_groceries` (`0.352`) | Known retail brand + amount bucket |
-| `PARAFARMACIA CONAD BOLOGNA` | `-14.50 €` | `AUTO_ASSIGN` → `health_pharmacy` (`0.463`) | Semantic modifier `PARAFARMACIA` preserved |
-| `CONAD SELF 24H CARBURANTI` | `-55.00 €` | `AUTO_ASSIGN` → `transport_fuel_ev` (`0.587`) | Semantic modifier `CARBURANTI` preserved |
-| `POS TABACCHERIA CENTRALE` | `-6.50 €` | `SUGGEST_MISSING` → `vices_tobacco` | Strong match outside active user profile; user can enable or fold-in |
-| `BONIFICO / Unknown Local Merchant` | `-32.15 €` | `ASK_USER_HITL` → Saved locally | Asks user once; future runs hit SQLite Level 0 / Level 1 k-NN |
+| `CONAD SUPERSTORE BOLOGNA` | `−€41.20` | `AUTO_ASSIGN` → `food_groceries` (`0.352`) | Known retail brand + amount bucket |
+| `PARAFARMACIA CONAD BOLOGNA` | `−€14.50` | `AUTO_ASSIGN` → `health_pharmacy` (`0.463`) | Semantic modifier `PARAFARMACIA` preserved |
+| `CONAD SELF 24H CARBURANTI` | `−€55.00` | `AUTO_ASSIGN` → `transport_fuel_ev` (`0.587`) | Semantic modifier `CARBURANTI` preserved |
+| `POS TABACCHERIA CENTRALE` | `−€6.50` | `SUGGEST_MISSING` → `vices_tobacco` | Strong match outside active profile; enable or fold-in |
+| `BONIFICO / Unknown Local Merchant` | `−€32.15` | `ASK_USER_HITL` → Saved locally | Asks user once; future runs hit SQLite Level 0 / k-NN |
 
 How the three pieces fit together:
 1. **Offline INT8 Bi-Encoder (`multilingual-e5-small`)**: Encodes `[IN|OUT | AMOUNT_BUCKET] description` into a 384D unit vector on CPU (`5.82 ms` mean) and scores it against the 53 category prototypes (`6.34 µs`).
@@ -49,12 +49,12 @@ Instead of shipping a raw prototype, `v1.0` was built through four iterative aud
 
 ## Benchmark Summary (10k Dual-Regime Test + 61 Edge-Cases)
 
-| Model | Micro Top-1 | Seen | Unseen | EU | Macro-F1 | Edge (61) | Size | CPU Latency (1 tx) |
+| Model | Micro | Seen | Unseen | EU | F1 (53) | Edge (61) | Size | 1-tx CPU |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`v0_beta`** *(Old MiniLM-L12)* | 75.01% | 74.37% | 75.64% | 58.45% | 75.26% | 47/61 (77.0%) | 32.09 MB | 5.54 ms |
-| **`exp_a_minilm_ce`** *(MiniLM + CE)* | 88.27% | 99.02% | 77.52% | 75.05% | 88.34% | 59/61 (96.7%) | 32.10 MB | **5.36 ms** |
-| **`exp_b_minilm_cosface`** | 88.22% | **99.08%** | 77.36% | 74.50% | 88.25% | 59/61 (96.7%) | 32.10 MB | 5.96 ms |
-| **`exp_c_e5_small` (Champion)** | **89.39%** | 98.82% | **79.96%** | **77.10%** | **89.43%** | **60/61 (98.4%)** | **32.10 MB** | 5.82 ms |
+| `v0_beta` *(Old MiniLM)* | 75.0% | 74.4% | 75.6% | 58.5% | 75.3% | 47/61 (77.0%) | 32.1 MB | 5.54 ms |
+| `exp_a` *(MiniLM CE)* | 88.3% | 99.0% | 77.5% | 75.1% | 88.3% | 59/61 (96.7%) | 32.1 MB | **5.36 ms** |
+| `exp_b` *(MiniLM CosFace)* | 88.2% | **99.1%** | 77.4% | 74.5% | 88.3% | 59/61 (96.7%) | 32.1 MB | 5.96 ms |
+| **`exp_c` (e5-small) ★** | **89.4%** | 98.8% | **80.0%** | **77.1%** | **89.4%** | **60/61 (98.4%)** | **32.1 MB** | 5.82 ms |
 
 ![Model Ablation Comparison](docs/assets/ablation_en.png)
 
