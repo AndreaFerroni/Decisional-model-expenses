@@ -21,15 +21,15 @@ keywords = [
     "continual-learning",
     "quantization",
 ]
-
-[project.urls]
-Homepage = "https://github.com/AndreaFerroni/Decisional-model-expenses"
-Repository = "https://github.com/AndreaFerroni/Decisional-model-expenses"
 dependencies = [
     "numpy>=1.24",
     "onnxruntime>=1.17",
     "tokenizers>=0.15",
 ]
+
+[project.urls]
+Homepage = "https://github.com/AndreaFerroni/Decisional-model-expenses"
+Repository = "https://github.com/AndreaFerroni/Decisional-model-expenses"
 
 [project.optional-dependencies]
 dev = [
