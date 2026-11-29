@@ -1,0 +1,35 @@
+# Virtual environments & Python caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Local continual learning SQLite databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Temporary training bundles & intermediate checkpoints
+*.zip
+*.tar.gz
+artifacts/experiments/
+artifacts/model_*/
+
+# Generated open-data registries & synthetic splits (reproducible via scripts/01 & 02)
+data/*.jsonl
+data/merchants_registry.json
+data/italian_locations.json
+data/sample_preview_500.csv
+
+# Lockfile
+uv.lock
+
+# IDE & OS
+.DS_Store
+.vscode/
+.idea/

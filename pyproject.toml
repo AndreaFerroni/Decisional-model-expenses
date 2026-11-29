@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "expense-categorizer"
+version = "1.0.0"
+description = "On-device multilingual bank transaction classifier (ONNX INT8 Dual-Scope Bi-Encoder + 2-level SQLite Continual Learning)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+    { name = "Andrea Ferroni" },
+]
+keywords = [
+    "onnx",
+    "nlp",
+    "personal-finance",
+    "bi-encoder",
+    "on-device-ai",
+    "continual-learning",
+    "quantization",
+]
+
+[project.urls]
+Homepage = "https://github.com/AndreaFerroni/Decisional-model-expenses"
+Repository = "https://github.com/AndreaFerroni/Decisional-model-expenses"
+dependencies = [
+    "numpy>=1.24",
+    "onnxruntime>=1.17",
+    "tokenizers>=0.15",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "matplotlib>=3.8",
+]
+train = [
+    "torch>=2.2",
+    "transformers>=4.40",
+    "onnx>=1.16",
+    "onnxscript>=0.1",
+]
+
+[project.scripts]
+expense-categorizer = "expense_categorizer.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
